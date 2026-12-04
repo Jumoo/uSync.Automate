@@ -1,6 +1,8 @@
 # uSync.Automate
 
-[![uSync.Automate](https://img.shields.io/nuget/vpre/uSync.Automate?label=uSync.Automate)](https://www.nuget.org/packages/uSync.Automate)
+[![uSync.Automate versions](https://releases.jumoo.co.uk/badges/versions/uSync.Automate.svg)](https://releases.jumoo.co.uk/package.html?name=uSync.Automate)
+[![uSync.Automate downloads](https://releases.jumoo.co.uk/badges/downloads/uSync.Automate.svg)](https://www.nuget.org/packages/uSync.Automate)
+
 [![uSync.Automate.Actions](https://img.shields.io/nuget/vpre/uSync.Automate.Actions?label=uSync.Automate.Actions)](https://www.nuget.org/packages/uSync.Automate.Actions)
 [![uSync.Automate.Actions.Complete](https://img.shields.io/nuget/vpre/uSync.Automate.Actions.Complete?label=uSync.Automate.Actions.Complete)](https://www.nuget.org/packages/uSync.Automate.Actions.Complete)
 
