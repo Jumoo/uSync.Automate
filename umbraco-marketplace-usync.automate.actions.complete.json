@@ -41,6 +41,6 @@
 
     "Title": "uSync.Automate.Actions for uSync.Complete",
     "Description": "Push or pull content/media and settings items, and create restore points, via uSync.Complete's publisher from Umbraco Automate workflows, and trigger workflows when a publish is received. Requires a licensed uSync.Complete.",
-    "DocumentationUrl": "https://github.com/Jumoo/uSync.Automate/tree/main/uSync.Automate.Actions.Complete#readme",
+    "DocumentationUrl": "https://github.com/Jumoo/uSync.Automate/tree/v19/main/uSync.Automate.Actions.Complete#readme",
     "IssueTrackerUrl": "https://github.com/Jumoo/uSync.Automate/issues"
 }

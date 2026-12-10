@@ -39,6 +39,6 @@
 
     "Title": "uSync.Automate",
     "Description": "uSync handlers and serializers for Umbraco.Automate's Workspace, WorkspaceGroup and Automation settings, so they export to disk and travel between servers the same way content types, data types and other uSync-managed settings do.",
-    "DocumentationUrl": "https://github.com/Jumoo/uSync.Automate#readme",
+    "DocumentationUrl": "https://github.com/Jumoo/uSync.Automate/tree/v19/main#readme",
     "IssueTrackerUrl": "https://github.com/Jumoo/uSync.Automate/issues"
 }
