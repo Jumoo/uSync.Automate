@@ -11,11 +11,11 @@ updates:
     ignore:
       - dependency-name: "Umbraco.*"
       - dependency-name: "uSync*"
-      # Clean (test site starter kit) majors track Umbraco majors: Clean 8 needs
-      # Umbraco.Cms.Web.Website 18.3.1+, so it would drag Umbraco 18 into the v17 site.
+      # Clean (test site starter kit) majors track Umbraco majors (Clean 19 is for
+      # Umbraco 19), so a major would drag a different Umbraco into the v19 site.
       - dependency-name: "Clean"
         update-types: ["version-update:semver-major"]
-      # Packages that ship with .NET take its major version (10.x is .NET 10). A major
+      # Packages that ship with .NET take its major version (11.x is .NET 11). A major
       # bump needs a newer .NET than the Umbraco major this branch targets, so it moves
       # with Umbraco, never on its own.
       - dependency-name: "Microsoft.AspNetCore.*"

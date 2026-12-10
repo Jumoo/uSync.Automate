@@ -39,6 +39,6 @@
 
     "Title": "uSync.Automate.Actions",
     "Description": "Umbraco.Automate actions and triggers that run uSync import/export/report operations from a workflow, and fire workflows from uSync events.",
-    "DocumentationUrl": "https://github.com/Jumoo/uSync.Automate/tree/main/uSync.Automate.Actions#readme",
+    "DocumentationUrl": "https://github.com/Jumoo/uSync.Automate/tree/v19/main/uSync.Automate.Actions#readme",
     "IssueTrackerUrl": "https://github.com/Jumoo/uSync.Automate/issues"
 }

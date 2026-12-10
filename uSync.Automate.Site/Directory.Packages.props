@@ -10,12 +10,12 @@
     <UmbracoAppLocalIcuVersion Condition="'$(UmbracoAppLocalIcuVersion)' == ''">72.1.0.3</UmbracoAppLocalIcuVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Clean" Version="7.*" />
-    <PackageVersion Include="Umbraco.Automate" Version="17.*" />
-    <PackageVersion Include="Umbraco.Cms" Version="17.6.0" />
-    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="17.6.0" />
+    <PackageVersion Include="Clean" Version="19.0.0-rc04" />
+    <PackageVersion Include="Umbraco.Automate" Version="19.*" />
+    <PackageVersion Include="Umbraco.Cms" Version="19.0.0" />
+    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="19.0.0" />
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="$(UmbracoAppLocalIcuVersion)" />
-    <PackageVersion Include="uSync" Version="17.*" />
-    <PackageVersion Include="uSync.Complete" Version="17.3.11" />
+    <PackageVersion Include="uSync" Version="19.*" />
+    <PackageVersion Include="uSync.Complete" Version="19.0.0" />
   </ItemGroup>
 </Project>
