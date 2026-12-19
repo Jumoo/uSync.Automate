@@ -18,7 +18,8 @@ namespace uSync.Automate.Actions.Complete.Actions;
     Description = "Pushes a settings item (document type, data type, template, etc.) to another server.",
     Group = "uSync.Complete",
     Icon = "icon-shipping",
-    RequiredSections = [Constants.Applications.Settings])]
+    RequiredSections = [Constants.Applications.Settings],
+    RequiredPermissions = [CompletePipelines.Permissions.Push])]
 public sealed class uSyncCompleteSettingsPushAction : ActionBase<uSyncCompleteSettingsPushSettings, CompleteRunOutput>
 {
     private readonly IProcessingRunner _runner;
@@ -31,7 +32,7 @@ public sealed class uSyncCompleteSettingsPushAction : ActionBase<uSyncCompleteSe
         var settings = context.GetSettings<uSyncCompleteSettingsPushSettings>();
         var options = uSyncCompleteSettingsPublishOptionsBuilder.Build(settings, PublishMode.Push);
 
-        var output = await _runner.RunAsync(CompletePipelines.PublisherPipeline, CompletePipelines.StrategyFor(PublishMode.Push), options, settings.MaxWaitSeconds, cancellationToken);
+        var output = await _runner.RunAsync(CompletePipelines.PublisherPipeline, CompletePipelines.StrategyFor(PublishMode.Push), options, context.ExecutionContext?.ServiceAccountKey, settings.MaxWaitSeconds, cancellationToken);
 
         return output.Success
             ? Success(output)
