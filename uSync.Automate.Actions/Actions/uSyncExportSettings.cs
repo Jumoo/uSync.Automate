@@ -16,7 +16,7 @@ public sealed class uSyncExportSettings
     [Field(Label = "Clean Folder", Description = "Delete existing files in the target folder(s) before exporting.", SortOrder = 3, Group = "Advanced")]
     public bool CleanFolder { get; set; }
 
-    [Field(Label = "Folders", Description = "Comma-separated folders to export into (blank = uSync's configured folders).", SortOrder = 4, Group = "Advanced")]
+    [Field(Label = "Folders", Description = "Comma-separated folders to export into (blank = uSync's configured folders). Each must be inside uSync's configured folders.", SortOrder = 4, Group = "Advanced")]
     public string? Folders { get; set; }
 
     [Field(Label = "Max Change Details", Description = "Maximum number of per-item changes to include in the output.", SortOrder = 5, Group = "Advanced")]

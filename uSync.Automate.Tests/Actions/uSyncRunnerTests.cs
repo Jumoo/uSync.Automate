@@ -27,12 +27,13 @@ public class uSyncRunnerTests
         _eventService = new Mock<ISyncEventService>();
         _configService = new Mock<ISyncConfigService>();
         _configService.Setup(c => c.Settings).Returns(new uSyncSettings());
-        _configService.Setup(c => c.GetFolders()).Returns(["uSync/v17"]);
+        _configService.Setup(c => c.GetFolders()).Returns(["uSync/Root/", "uSync/v17/"]);
+        _configService.Setup(c => c.GetWorkingFolder()).Returns("uSync/v17/");
         _gate = new uSyncOperationGate();
     }
 
-    private uSyncRunner CreateRunner(IuSyncOperationGate? gate = null)
-        => new(_actionService.Object, _eventService.Object, _configService.Object, gate ?? _gate, NullLogger<uSyncRunner>.Instance);
+    private uSyncRunner CreateRunner(IuSyncOperationGate? gate = null, bool allowCustomFolders = false)
+        => TestRunners.Create(_actionService.Object, _eventService.Object, _configService.Object, gate ?? _gate, allowCustomFolders);
 
     private static SyncHandlerView Handler(string alias) => new() { Name = alias, Alias = alias };
 
@@ -163,5 +164,51 @@ public class uSyncRunnerTests
         var second = await CreateRunner().RunAsync(new uSyncRunRequest { Action = HandlerActions.Export }, CancellationToken.None);
 
         Assert.That(second.ErrorMessage, Is.Not.EqualTo("Another uSync operation is already running."));
+    }
+
+    [Test]
+    public void ResolveFolders_NoneGiven_ReturnsConfiguredFolders()
+    {
+        Assert.That(CreateRunner().ResolveFolders(null, forWrite: true), Is.EqualTo(new[] { "uSync/Root/", "uSync/v17/" }));
+        Assert.That(CreateRunner().ResolveFolders([], forWrite: true), Is.EqualTo(new[] { "uSync/Root/", "uSync/v17/" }));
+    }
+
+    [TestCase("uSync/v17")]
+    [TestCase("/uSync/v17/")]
+    [TestCase("uSync/v17/Content")]
+    public void ResolveFolders_InsideWorkingFolder_IsAllowed(string folder)
+        => Assert.That(CreateRunner().ResolveFolders([folder], forWrite: true), Is.EqualTo(new[] { folder }));
+
+    [Test]
+    public void ResolveFolders_ReadFromRootFolder_IsAllowed()
+        => Assert.That(CreateRunner().ResolveFolders(["uSync/Root", "uSync/v17"], forWrite: false), Is.EqualTo(new[] { "uSync/Root", "uSync/v17" }));
+
+    [Test]
+    public void ResolveFolders_WriteToRootFolder_Throws()
+        => Assert.Throws<InvalidOperationException>(() => CreateRunner().ResolveFolders(["uSync/Root"], forWrite: true));
+
+    [TestCase("uSync/v16")]
+    [TestCase("uSync/v17-other")]
+    [TestCase("uSync/v17/../../config")]
+    [TestCase("App_Data")]
+    public void ResolveFolders_OutsideConfiguredFolders_Throws(string folder)
+        => Assert.Throws<InvalidOperationException>(() => CreateRunner().ResolveFolders([folder], forWrite: false));
+
+    [Test]
+    public void ResolveFolders_FullPathOutsideSite_Throws()
+        => Assert.Throws<InvalidOperationException>(() => CreateRunner().ResolveFolders([Path.Combine(Path.GetTempPath(), "elsewhere")], forWrite: false));
+
+    [Test]
+    public void ResolveFolders_AllowCustomFolders_ReturnsFoldersAsGiven()
+        => Assert.That(CreateRunner(allowCustomFolders: true).ResolveFolders(["uSync/v16"], forWrite: true), Is.EqualTo(new[] { "uSync/v16" }));
+
+    [Test]
+    public async Task RunAsync_FolderOutsideConfiguredFolders_FailsBeforeStarting()
+    {
+        var output = await CreateRunner().RunAsync(new uSyncRunRequest { Action = HandlerActions.Export, Folders = ["uSync/v16"], Clean = true }, CancellationToken.None);
+
+        Assert.That(output.Success, Is.False);
+        Assert.That(output.ErrorMessage, Does.Contain("outside uSync's configured folders"));
+        _actionService.Verify(s => s.StartProcessAsync(It.IsAny<SyncStartActionRequest>()), Times.Never);
     }
 }

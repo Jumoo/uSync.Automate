@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using uSync.Automate.Actions.Actions.Models;
+using uSync.Automate.Actions.Configuration;
 using uSync.Automate.Actions.Services;
 using uSync.Automate.Actions.Triggers.Mapping;
 using uSync.BackOffice;
@@ -27,22 +29,60 @@ public sealed class uSyncRunner
     private readonly ISyncActionService _actionService;
     private readonly ISyncEventService _eventService;
     private readonly ISyncConfigService _configService;
+    private readonly ISyncFileService _fileService;
     private readonly IuSyncOperationGate _gate;
+    private readonly IOptionsMonitor<uSyncAutomateActionsOptions> _options;
     private readonly ILogger<uSyncRunner> _logger;
 
     public uSyncRunner(
         ISyncActionService actionService,
         ISyncEventService eventService,
         ISyncConfigService configService,
+        ISyncFileService fileService,
         IuSyncOperationGate gate,
+        IOptionsMonitor<uSyncAutomateActionsOptions> options,
         ILogger<uSyncRunner> logger)
     {
         _actionService = actionService;
         _eventService = eventService;
         _configService = configService;
+        _fileService = fileService;
         _gate = gate;
+        _options = options;
         _logger = logger;
     }
+
+    /// <summary>
+    /// The folders a run should use: uSync's configured folders when none are given. Folders
+    /// given by a workflow must sit inside uSync's configured folders (and, for a write, inside
+    /// its working folder) unless <see cref="uSyncAutomateActionsOptions.AllowCustomFolders"/> is on.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A folder is outside the allowed folders.</exception>
+    public string[] ResolveFolders(string[]? requested, bool forWrite)
+    {
+        var configured = _configService.GetFolders();
+        if (requested is not { Length: > 0 }) return configured;
+        if (_options.CurrentValue.AllowCustomFolders) return requested;
+
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var roots = configured.Select(FullFolderPath).ToArray();
+
+        foreach (var folder in requested)
+        {
+            if (!roots.Any(root => FullFolderPath(folder).StartsWith(root, comparison)))
+                throw new InvalidOperationException(
+                    $"Folder '{folder}' is outside uSync's configured folders. Set {uSyncAutomateActionsOptions.Section}:AllowCustomFolders to true to allow it.");
+        }
+
+        // uSync writes to the last folder, so a write must not land in a read-only root folder.
+        if (forWrite && !FullFolderPath(requested[^1]).StartsWith(FullFolderPath(_configService.GetWorkingFolder()), comparison))
+            throw new InvalidOperationException($"Folder '{requested[^1]}' is not inside uSync's working folder.");
+
+        return requested;
+    }
+
+    private string FullFolderPath(string folder)
+        => Path.TrimEndingDirectorySeparator(_fileService.GetAbsPath(folder)) + Path.DirectorySeparatorChar;
 
     /// <summary>True while a uSync import is in progress - guard export actions against the import-completed-triggers-export cascade.</summary>
     public bool IsPaused => _eventService.IsPaused;
@@ -70,7 +110,7 @@ public sealed class uSyncRunner
         {
             var group = string.IsNullOrWhiteSpace(request.Group) ? uSyncClass.EverythingGroupName : request.Group;
             var set = string.IsNullOrWhiteSpace(request.Set) ? _configService.Settings.DefaultSet : request.Set;
-            var folders = request.Folders is { Length: > 0 } ? request.Folders : _configService.GetFolders();
+            var folders = ResolveFolders(request.Folders, forWrite: request.Action == HandlerActions.Export);
 
             var handlers = _actionService
                 .GetActionHandlers(request.Action, new uSyncOptions { Group = group, Set = set, Force = request.Force, Clean = request.Clean })

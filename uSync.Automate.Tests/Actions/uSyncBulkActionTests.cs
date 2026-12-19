@@ -35,7 +35,7 @@ public class uSyncBulkActionTests
         _configService.Setup(c => c.Settings).Returns(new uSyncSettings());
         _configService.Setup(c => c.GetFolders()).Returns(["uSync/v17"]);
 
-        _runner = new uSyncRunner(_actionService.Object, _eventService.Object, _configService.Object, new uSyncOperationGate(), NullLogger<uSyncRunner>.Instance);
+        _runner = TestRunners.Create(_actionService.Object, _eventService.Object, _configService.Object);
     }
 
     [Test]

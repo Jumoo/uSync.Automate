@@ -29,7 +29,7 @@ public class uSyncItemActionValidationTests
         configService.Setup(c => c.Settings).Returns(new uSyncSettings());
         configService.Setup(c => c.GetFolders()).Returns(["uSync/v17"]);
 
-        return new uSyncRunner(actionService.Object, eventService.Object, configService.Object, new uSyncOperationGate(), NullLogger<uSyncRunner>.Instance);
+        return TestRunners.Create(actionService.Object, eventService.Object, configService.Object);
     }
 
     [Test]
@@ -45,6 +45,26 @@ public class uSyncItemActionValidationTests
             .WithService(configService.Object)
             .WithService(Mock.Of<IUmbracoContextFactory>())
             .WithSettings(new uSyncExportItemSettings { ItemKey = "not-a-guid" })
+            .ExecuteAsync();
+
+        Assert.That(result.Status, Is.EqualTo(ActionResultStatus.Failed));
+        Assert.That(result.ErrorCategory, Is.EqualTo(StepRunErrorCategory.Validation));
+    }
+
+    [Test]
+    public async Task ExportItemAction_FolderOutsideConfiguredFolders_FailsValidation()
+    {
+        var configService = new Mock<ISyncConfigService>();
+        configService.Setup(c => c.Settings).Returns(new uSyncSettings());
+        configService.Setup(c => c.GetFolders()).Returns(["uSync/v17"]);
+        configService.Setup(c => c.GetWorkingFolder()).Returns("uSync/v17");
+
+        var result = await ActionTestHarness.For<uSyncExportItemAction>()
+            .WithService(TestRunners.Create(Mock.Of<ISyncActionService>(), Mock.Of<ISyncEventService>(), configService.Object))
+            .WithService(Mock.Of<ISyncService>())
+            .WithService(configService.Object)
+            .WithService(Mock.Of<IUmbracoContextFactory>())
+            .WithSettings(new uSyncExportItemSettings { ItemKey = Guid.NewGuid().ToString(), Folders = "uSync/v16" })
             .ExecuteAsync();
 
         Assert.That(result.Status, Is.EqualTo(ActionResultStatus.Failed));
