@@ -4,6 +4,8 @@ using Umbraco.Automate.Core.Automations.Transfer;
 using Umbraco.Automate.Core.Connections;
 using Umbraco.Automate.Core.Workspaces;
 using Umbraco.Automate.Core.Automations;
+using Umbraco.Automate.Core.Notifications.Channels;
+using Umbraco.Automate.Core.Triggers.Webhooks;
 using Umbraco.Cms.Core.Services;
 
 namespace uSync.Automate.Services;
@@ -23,6 +25,8 @@ public sealed partial class SyncAutomateService
     private readonly IWorkspaceGroupService _groups;
     private readonly IConnectionService _connections;
     private readonly ISensitiveSettingsStripper _stripper;
+    private readonly WebhookAuthenticatorCollection _authenticators;
+    private readonly NotificationChannelCollection _channels;
     private readonly IUserGroupService _userGroups;
     private readonly IUserService _users;
     private readonly AutomateReadinessSignal _readiness;
@@ -34,6 +38,8 @@ public sealed partial class SyncAutomateService
         IWorkspaceGroupService groups,
         IConnectionService connections,
         ISensitiveSettingsStripper stripper,
+        WebhookAuthenticatorCollection authenticators,
+        NotificationChannelCollection channels,
         IUserGroupService userGroups,
         IUserService users,
         AutomateReadinessSignal readiness,
@@ -44,6 +50,8 @@ public sealed partial class SyncAutomateService
         _groups = groups;
         _connections = connections;
         _stripper = stripper;
+        _authenticators = authenticators;
+        _channels = channels;
         _userGroups = userGroups;
         _users = users;
         _readiness = readiness;

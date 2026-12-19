@@ -76,7 +76,7 @@ public class AutomationSerializer : SyncSerializerRoot<Automation>, ISyncSeriali
         node.Add(connectionsNode);
 
         if (item.NotificationSettings is not null)
-            node.Add(new XElement("NotificationSettings", new XCData(SyncAutomateService.ToJson(item.NotificationSettings))));
+            node.Add(new XElement("NotificationSettings", new XCData(SyncAutomateService.ToJson(_automateService.StripNotificationSettings(item.NotificationSettings)))));
 
         node.Add(await SerializeConnectionReferencesAsync(item));
 
@@ -207,6 +207,9 @@ public class AutomationSerializer : SyncSerializerRoot<Automation>, ISyncSeriali
                 changes.AddWarning("Group", name, $"Group '{groupPath}' not found on this server - automation created at the workspace root");
         }
 
+        var existingTrigger = item?.Trigger;
+        var existingNotifications = item?.NotificationSettings;
+
         item ??= new Automation { Id = key, Alias = alias, Name = name, WorkspaceId = workspaceId.Value };
         item.Alias = alias;
         item.Name = name;
@@ -223,12 +226,20 @@ public class AutomationSerializer : SyncSerializerRoot<Automation>, ISyncSeriali
                 Settings = SyncAutomateService.DictionaryFromJson(triggerNode.Element("Settings")?.Value),
             };
 
+        // Secrets are never in the uSync file, so keep the ones this site already has.
+        if (item.Trigger is not null && !_automateService.RestoreTriggerSecrets(item.Trigger, existingTrigger))
+            changes.AddWarning("Trigger", name, "The webhook secret isn't in the uSync file - set it on this server before the webhook will accept requests");
+
         item.Steps = await DeserializeStepsAsync(node.Element("Steps"), changes);
         item.Connections = DeserializeStepConnections(node.Element("StepConnections"));
 
         var notificationJson = node.Element("NotificationSettings")?.Value;
         if (!string.IsNullOrWhiteSpace(notificationJson))
+        {
             item.NotificationSettings = SyncAutomateService.FromJson<AutomationNotificationSettings>(notificationJson);
+            if (item.NotificationSettings is not null)
+                _automateService.RestoreNotificationSecrets(item.NotificationSettings, existingNotifications);
+        }
 
         var canvasStateNode = node.Element("CanvasState");
         if (canvasStateNode is not null)
