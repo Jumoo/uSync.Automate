@@ -52,7 +52,16 @@ public sealed class uSyncExportItemAction : ActionBase<uSyncExportItemSettings, 
         if (!Guid.TryParse(settings.ItemKey, out var key))
             return ActionResult.Failed(new ArgumentException($"'{settings.ItemKey}' is not a valid item key."), StepRunErrorCategory.Validation);
 
-        var folders = CsvParsing.ParseOrNull(settings.Folders) ?? _configService.GetFolders();
+        string[] folders;
+        try
+        {
+            folders = _runner.ResolveFolders(CsvParsing.ParseOrNull(settings.Folders), forWrite: true);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ActionResult.Failed(ex, StepRunErrorCategory.Validation);
+        }
+
         var set = string.IsNullOrWhiteSpace(settings.Set) ? _configService.Settings.DefaultSet : settings.Set;
         var udi = Udi.Create(settings.EntityType, key);
 

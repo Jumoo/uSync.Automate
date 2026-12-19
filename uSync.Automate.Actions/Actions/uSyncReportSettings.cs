@@ -13,7 +13,7 @@ public sealed class uSyncReportSettings
     [Field(Label = "Handler Aliases", Description = "Comma-separated handler aliases to restrict the report to (blank = every handler in the group/set).", SortOrder = 2, Group = "Advanced")]
     public string? HandlerAliases { get; set; }
 
-    [Field(Label = "Folders", Description = "Comma-separated folders to compare against (blank = uSync's configured folders).", SortOrder = 3, Group = "Advanced")]
+    [Field(Label = "Folders", Description = "Comma-separated folders to compare against (blank = uSync's configured folders). Each must be inside uSync's configured folders.", SortOrder = 3, Group = "Advanced")]
     public string? Folders { get; set; }
 
     [Field(Label = "Max Change Details", Description = "Maximum number of per-item changes to include in the output.", SortOrder = 4, Group = "Advanced")]

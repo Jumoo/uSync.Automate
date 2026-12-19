@@ -4,7 +4,6 @@ using Jumoo.Processing.Core.Processing.Interfaces;
 
 using Microsoft.Extensions.Logging;
 
-using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Services;
 
@@ -21,8 +20,8 @@ namespace uSync.Automate.Actions.Complete.Processing;
 /// the pipeline's own error instead of a bare bool.
 /// </summary>
 /// <remarks>
-/// Runs as the super user - <c>CreatePipeline</c> checks push/pull permission against the
-/// passed-in user, and a workflow step has no backoffice user context to hand it.
+/// Runs as the user it is given, the workflow's service account: uSync.Complete checks push/pull
+/// permission against that user, so a workflow can only do what its service account may do.
 /// </remarks>
 public sealed class ProcessingRunner : IProcessingRunner
 {
@@ -46,8 +45,11 @@ public sealed class ProcessingRunner : IProcessingRunner
         _logger = logger;
     }
 
-    public async Task<CompleteRunOutput> RunAsync(string pipelineAlias, string strategyAlias, IProcessingOptions options, int maxWaitSeconds, CancellationToken cancellationToken)
+    public async Task<CompleteRunOutput> RunAsync(string pipelineAlias, string strategyAlias, IProcessingOptions options, Guid? userKey, int maxWaitSeconds, CancellationToken cancellationToken)
     {
+        if (userKey is null)
+            return Failed("No service account for this run.");
+
         using var lease = await _gate.TryAcquireAsync(TimeSpan.FromSeconds(Math.Max(0, maxWaitSeconds)), cancellationToken);
         if (lease is null)
         {
@@ -57,7 +59,9 @@ public sealed class ProcessingRunner : IProcessingRunner
 
         try
         {
-            var user = await _userService.GetAsync(Constants.Security.SuperUserKey);
+            var user = await _userService.GetAsync(userKey.Value);
+            if (user is null)
+                return Failed("The workflow's service account was not found.");
 
             var pipeline = await _pipelineService.CreatePipeline(new CreatePipelineOptions
             {

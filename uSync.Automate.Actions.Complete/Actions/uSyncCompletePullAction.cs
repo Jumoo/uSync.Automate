@@ -17,7 +17,8 @@ namespace uSync.Automate.Actions.Complete.Actions;
     Description = "Pulls content or media from another server.",
     Group = "uSync.Complete",
     Icon = "icon-shipping",
-    RequiredSections = [Constants.Applications.Settings])]
+    RequiredSections = [Constants.Applications.Settings],
+    RequiredPermissions = [CompletePipelines.Permissions.Pull])]
 public sealed class uSyncCompletePullAction : ActionBase<uSyncCompletePullSettings, CompleteRunOutput>
 {
     private readonly IProcessingRunner _runner;
@@ -30,7 +31,7 @@ public sealed class uSyncCompletePullAction : ActionBase<uSyncCompletePullSettin
         var settings = context.GetSettings<uSyncCompletePullSettings>();
         var options = uSyncCompletePublishOptionsBuilder.Build(settings, PublishMode.Pull);
 
-        var output = await _runner.RunAsync(CompletePipelines.PublisherPipeline, CompletePipelines.StrategyFor(PublishMode.Pull), options, settings.MaxWaitSeconds, cancellationToken);
+        var output = await _runner.RunAsync(CompletePipelines.PublisherPipeline, CompletePipelines.StrategyFor(PublishMode.Pull), options, context.ExecutionContext?.ServiceAccountKey, settings.MaxWaitSeconds, cancellationToken);
 
         return output.Success
             ? Success(output)

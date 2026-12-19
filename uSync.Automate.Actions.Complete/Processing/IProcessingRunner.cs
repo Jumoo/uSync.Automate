@@ -9,5 +9,6 @@ namespace uSync.Automate.Actions.Complete.Processing;
 /// </summary>
 public interface IProcessingRunner
 {
-    Task<CompleteRunOutput> RunAsync(string pipelineAlias, string strategyAlias, IProcessingOptions options, int maxWaitSeconds, CancellationToken cancellationToken);
+    /// <summary>Runs the pipeline as <paramref name="userKey"/>, normally the workspace's service account, so uSync.Complete checks that user's permissions.</summary>
+    Task<CompleteRunOutput> RunAsync(string pipelineAlias, string strategyAlias, IProcessingOptions options, Guid? userKey, int maxWaitSeconds, CancellationToken cancellationToken);
 }

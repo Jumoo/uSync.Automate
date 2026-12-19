@@ -18,6 +18,8 @@ public class ProcessingRunnerTests
     private Mock<IPipelineService> _pipelineService = null!;
     private Mock<IUserService> _userService = null!;
     private IuSyncOperationGate _gate = null!;
+    private Guid _serviceAccountKey;
+    private IUser _serviceAccount = null!;
 
     [SetUp]
     public void SetUp()
@@ -25,6 +27,9 @@ public class ProcessingRunnerTests
         _pipelineService = new Mock<IPipelineService>();
         _userService = new Mock<IUserService>();
         _gate = new uSyncOperationGate();
+        _serviceAccountKey = Guid.NewGuid();
+        _serviceAccount = Mock.Of<IUser>(u => u.Key == _serviceAccountKey);
+        _userService.Setup(u => u.GetAsync(_serviceAccountKey)).ReturnsAsync(_serviceAccount);
     }
 
     private ProcessingRunner CreateRunner(IuSyncOperationGate? gate = null)
@@ -56,7 +61,7 @@ public class ProcessingRunnerTests
                 return PipelineWith(pipelineId, callCount < 3 ? PipelineStatus.Running : PipelineStatus.Completed);
             });
 
-        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), maxWaitSeconds: 5, CancellationToken.None);
+        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), _serviceAccountKey, maxWaitSeconds: 5, CancellationToken.None);
 
         Assert.That(output.Success, Is.True);
         Assert.That(output.StepCount, Is.EqualTo(3));
@@ -72,7 +77,7 @@ public class ProcessingRunnerTests
         _pipelineService.Setup(p => p.GetPipeline(pipelineId, It.IsAny<IUser?>()))
             .ReturnsAsync(PipelineWith(pipelineId, PipelineStatus.Completed));
 
-        await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), maxWaitSeconds: 5, CancellationToken.None);
+        await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), _serviceAccountKey, maxWaitSeconds: 5, CancellationToken.None);
 
         _pipelineService.Verify(p => p.CreatePipeline(It.Is<CreatePipelineOptions>(o => o.IsInBackground)), Times.Once);
         _pipelineService.Verify(p => p.UpdateOptions(pipelineId, It.IsAny<IProcessingOptions>(), It.IsAny<IUser?>()), Times.Once);
@@ -95,7 +100,7 @@ public class ProcessingRunnerTests
         _pipelineService.Setup(p => p.Process(pipelineId, It.IsAny<IUser?>(), It.IsAny<string>(), true))
             .ReturnsAsync(failed);
 
-        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), maxWaitSeconds: 5, CancellationToken.None);
+        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), _serviceAccountKey, maxWaitSeconds: 5, CancellationToken.None);
 
         Assert.That(output.Success, Is.False);
         Assert.That(output.ErrorMessage, Is.EqualTo("server unreachable"));
@@ -108,7 +113,7 @@ public class ProcessingRunnerTests
         busyGate.Setup(g => g.TryAcquireAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IDisposable?)null);
 
-        var output = await CreateRunner(busyGate.Object).RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), maxWaitSeconds: 5, CancellationToken.None);
+        var output = await CreateRunner(busyGate.Object).RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), _serviceAccountKey, maxWaitSeconds: 5, CancellationToken.None);
 
         Assert.That(output.Success, Is.False);
         Assert.That(output.ErrorMessage, Does.Contain("already running"));
@@ -121,7 +126,7 @@ public class ProcessingRunnerTests
         _pipelineService.Setup(p => p.CreatePipeline(It.IsAny<CreatePipelineOptions>()))
             .ThrowsAsync(new InvalidOperationException("no push permission"));
 
-        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), maxWaitSeconds: 5, CancellationToken.None);
+        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), _serviceAccountKey, maxWaitSeconds: 5, CancellationToken.None);
 
         Assert.That(output.Success, Is.False);
         Assert.That(output.ErrorMessage, Is.EqualTo("no push permission"));
@@ -144,10 +149,48 @@ public class ProcessingRunnerTests
                 return PipelineWith(pipelineId, PipelineStatus.Running);
             });
 
-        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), maxWaitSeconds: 5, cts.Token);
+        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), _serviceAccountKey, maxWaitSeconds: 5, cts.Token);
 
         Assert.That(output.Success, Is.False);
         Assert.That(output.StepCount, Is.EqualTo(1));
         _pipelineService.Verify(p => p.Process(pipelineId, It.IsAny<IUser?>(), It.IsAny<string>(), true), Times.Once);
+    }
+
+    [Test]
+    public async Task RunAsync_RunsEveryCallAsTheServiceAccount()
+    {
+        var pipelineId = Guid.NewGuid();
+        _pipelineService.Setup(p => p.CreatePipeline(It.IsAny<CreatePipelineOptions>()))
+            .ReturnsAsync(PipelineWith(pipelineId, PipelineStatus.Running));
+        _pipelineService.Setup(p => p.GetPipeline(pipelineId, It.IsAny<IUser?>()))
+            .ReturnsAsync(PipelineWith(pipelineId, PipelineStatus.Running));
+        _pipelineService.Setup(p => p.Process(pipelineId, It.IsAny<IUser?>(), It.IsAny<string>(), true))
+            .ReturnsAsync(PipelineWith(pipelineId, PipelineStatus.Completed));
+
+        await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), _serviceAccountKey, maxWaitSeconds: 5, CancellationToken.None);
+
+        _pipelineService.Verify(p => p.CreatePipeline(It.Is<CreatePipelineOptions>(o => o.User == _serviceAccount)), Times.Once);
+        _pipelineService.Verify(p => p.UpdateOptions(pipelineId, It.IsAny<IProcessingOptions>(), _serviceAccount), Times.Once);
+        _pipelineService.Verify(p => p.GetPipeline(pipelineId, _serviceAccount), Times.Once);
+        _pipelineService.Verify(p => p.Process(pipelineId, _serviceAccount, It.IsAny<string>(), true), Times.Once);
+        _userService.Verify(u => u.GetAsync(Umbraco.Cms.Core.Constants.Security.SuperUserKey), Times.Never);
+    }
+
+    [Test]
+    public async Task RunAsync_NoServiceAccount_FailsWithoutCreatingPipeline()
+    {
+        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), userKey: null, maxWaitSeconds: 5, CancellationToken.None);
+
+        Assert.That(output.Success, Is.False);
+        _pipelineService.Verify(p => p.CreatePipeline(It.IsAny<CreatePipelineOptions>()), Times.Never);
+    }
+
+    [Test]
+    public async Task RunAsync_ServiceAccountNotFound_FailsWithoutCreatingPipeline()
+    {
+        var output = await CreateRunner().RunAsync("PublisherPipeline", "RealtimePushStrategy", new PublisherProcessingOptions(), Guid.NewGuid(), maxWaitSeconds: 5, CancellationToken.None);
+
+        Assert.That(output.Success, Is.False);
+        _pipelineService.Verify(p => p.CreatePipeline(It.IsAny<CreatePipelineOptions>()), Times.Never);
     }
 }

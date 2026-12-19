@@ -17,6 +17,6 @@ public sealed class uSyncExportItemSettings
     [Field(Label = "Set", Description = "uSync handler set to use (blank = the default set).", SortOrder = 2, Group = "Advanced")]
     public string? Set { get; set; }
 
-    [Field(Label = "Folders", Description = "Comma-separated folders to export into (blank = uSync's configured folders).", SortOrder = 3, Group = "Advanced")]
+    [Field(Label = "Folders", Description = "Comma-separated folders to export into (blank = uSync's configured folders). Each must be inside uSync's configured folders.", SortOrder = 3, Group = "Advanced")]
     public string? Folders { get; set; }
 }

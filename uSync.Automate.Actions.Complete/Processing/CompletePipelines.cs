@@ -24,6 +24,16 @@ public static class CompletePipelines
     }
 
     /// <summary>
+    /// uSync.Complete's push/pull user permissions. Declared on an internal class in
+    /// <c>uSync.Publisher</c>, so re-declared here - keep in sync if they change.
+    /// </summary>
+    public static class Permissions
+    {
+        public const string Push = "uSync.UserPermission.Push";
+        public const string Pull = "uSync.UserPermission.Pull";
+    }
+
+    /// <summary>
     /// Maps a push/pull mode onto its strategy alias. uSync.Complete.Hangfire's
     /// <c>PublisherScheduler</c> hard-codes <see cref="PublisherStrategies.RealtimePush"/> for
     /// every mode - a bug that silently runs a push strategy for a pull request. Route on

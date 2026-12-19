@@ -35,7 +35,7 @@ public sealed class uSyncCompleteRestorePointAction : ActionBase<uSyncCompleteRe
             IsBackgroundRequest = true,
         };
 
-        var output = await _runner.RunAsync(uSyncRestorePoints.Pipeline, uSyncRestorePoints.Strategies.Create, options, settings.MaxWaitSeconds, cancellationToken);
+        var output = await _runner.RunAsync(uSyncRestorePoints.Pipeline, uSyncRestorePoints.Strategies.Create, options, context.ExecutionContext?.ServiceAccountKey, settings.MaxWaitSeconds, cancellationToken);
 
         return output.Success
             ? Success(output)
